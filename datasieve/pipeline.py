@@ -23,6 +23,7 @@ class Pipeline:
         self.fitparams: Dict[str, dict] = self._validate_fitparams(fitparams, steps)
         self.pandas_types: bool = False
         self.feature_list: list = []
+        self.features_in: list = []
         self.label_list: list = []
         self.step_strings: list = []
 
@@ -164,7 +165,14 @@ class Pipeline:
                 else:
                     self.label_list = [0]
         elif isinstance(X, pd.DataFrame) and not fit:
-            if list(X.columns) != list(self.features_in):
+            # If features_in is empty (pipeline loaded from cached state or
+            # never fit'd with DataFrame), populate from first call as a
+            # graceful fallback. Otherwise, validate.
+            if not list(self.features_in):
+                self.features_in = X.columns
+                self.feature_list = X.columns
+                self.pandas_types = True
+            elif list(X.columns) != list(self.features_in):
                 raise Exception(f"Pipeline expected {self.features_in} but got {X.columns}.")
         elif not isinstance(X, pd.DataFrame) and not fit and self.pandas_types:
             X = pd.DataFrame(X, columns=self.features_in)
